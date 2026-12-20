@@ -1,127 +1,171 @@
 # GROUP41 - CENG313 Introduction to Data Science
 
-**Grup ID:** 41
+**Group ID:** 41
 
-## Proje
-Kaggle yarışması: [CSIRO - Image2Biomass Prediction](https://www.kaggle.com/competitions/csiro-biomass)
+## Project
+Kaggle competition: [CSIRO - Image2Biomass Prediction](https://www.kaggle.com/competitions/csiro-biomass)
 
-Amaç: Mera fotoğraflarından 5 biomass değerini (gram) tahmin etmek.
+Goal: predict 5 biomass values in grams from pasture photos.
 - Dry_Green_g, Dry_Dead_g, Dry_Clover_g, GDM_g, Dry_Total_g
-- Değerlendirme: global ağırlıklı R². Tüm (görüntü, hedef) satırları tek havuzda, gram cinsinden hesaplanıyor. Ağırlıklar: Dry_Total 0.5, GDM 0.2, diğerleri 0.1
+- Metric: global weighted R². All image and target rows are scored together in grams. Weights: Dry_Total 0.5, GDM 0.2, the other three 0.1
 
-## Takım
-| İsim | Öğrenci No | GitHub |
+## Team
+| Name | Student ID | GitHub |
 |------|-----------|--------|
 | Bilgehan Akbaş | 23118080055 | Bilgehankbs |
 | Ömer Nuri Zaimoğlu | 23118080015 | OmerNuriZ |
 
-## Veri
-- 357 eğitim görüntüsü, hepsi 2000x1000 piksel
-- Metadata (State, Species, tarih, NDVI, Height) sadece eğitim setinde var, test setinde yok
-- Test seti gizli, submission Kaggle notebook üzerinden yapılıyor
+## Data
+- 357 training images, all 2000x1000 pixels
+- Metadata such as State, Species, date, NDVI and Height is only in the training set, not in the test set
+- The test set is hidden. Submissions are made through a Kaggle notebook
 
-## EDA Bulguları
-- Veri temiz: eksik, tekrar eden ya da negatif değer yok
-- Species etiketi baskın türü gösteriyor, kesin içeriği değil
-- Hedefler sağa çarpık. Başta log1p ölçeğinde eğitmeyi planladık, ama deneylerde gram ölçeği daha iyi çıktı (bkz. Sonuçlar)
-- Total = Green + Dead + Clover ve GDM = Green + Clover
-- Konum ve mevsim birbirine karışmış, bu yüzden GroupKFold kullanılacak
-- Yeşil örtü oranı GDM ile ilişkili ama yoğun çayırlarda doyuyor
-- Görüntünün sol ve sağ yarısı çok benzer
-- En zor hedefler Clover ve Dead
-
-## Yaklaşım
-1. EDA: veri kalitesi, aykırı değerler, hedef dağılımları, metadata, görüntü, mevsim, örtü oranı ve sol/sağ analizi
-2. Ön işleme: veriyi görüntü başına tek satıra çevirme, görüntü boyutlandırma, StandardScaler
-3. Baseline modeller: ortalama, renk özellikleri + Ridge, pretrained CNN özellikleri + Ridge
-4. Değerlendirme: 5-fold GroupKFold CV, ağırlıklı R²
-5. Assignment 2: kendi çözümümüz
-
-## Sonuçlar
-5-fold GroupKFold (grup = State + Sampling_Date), out-of-fold tahminler üzerinde global ağırlıklı R².
-Ayrıntılar notebook'un 10-15. bölümlerinde, özet Bölüm 16'da.
-
-| Model | Özellikler | Hedef ölçeği | alpha | CV weighted R² | Fold std |
-|-------|-----------|--------------|-------|----------------|----------|
-| B0 | Her hedef için eğitim ortalaması | - | - | 0.230 | 0.055 |
-| B2 | Renk/örtü özellikleri (15) + Ridge | log1p | 100 | 0.336 | 0.108 |
-| B2 | Renk/örtü özellikleri (15) + Ridge | gram | 100 | 0.381 | 0.050 |
-| B3 | ResNet50 özellikleri (2048) + Ridge | log1p | 1000 | 0.519 | 0.041 |
-| **B3** | **ResNet50 özellikleri (2048) + Ridge** | **gram** | **1000** | **0.531** | **0.084** |
-
-B3'ün hedef bazında R²'si: Green 0.366, Dead 0.235, Clover 0.325, GDM 0.355, Total 0.402.
-
-Ağırlıklı R² hedef bazındaki R²'lerden yüksek, çünkü metrik 5 hedefi tek havuzda, tek bir genel ortalamaya göre
-değerlendiriyor. Hedef ortalamaları çok farklı olduğu için (Total ~45 g, Clover ~7 g) hiçbir şey öğrenmeyen B0 bile
-0.230 alıyor; hedef bazında R²'leri ise ~0. Modellerin gerçek referans noktası 0 değil, bu 0.230.
-
-### Deneyler
-| Deney | Sonuç |
-|-------|-------|
-| Random KFold vs GroupKFold (B2, log1p) | Random KFold 0.382 ± 0.007 (5 seed), GroupKFold 0.336. Random KFold skoru +0.046 şişiriyor. B0'da fark yok (0.230 / 0.231), yani fark modelin aynı yer/tarihi tanımasından geliyor. |
-| 3 hedef tahmin et, GDM ve Total'i topla | log1p ölçeğinde çok daha kötü (B2: 0.196 / 0.336, B3: 0.365 / 0.519). `expm1` ile geri dönen tahminler ortalamanın altında kalıyor ve toplamda birikiyor. Gram ölçeğinde direkt modelle eşit (B2: 0.380 / 0.381, B3: 0.528 / 0.531). |
-| log1p vs gram ölçeği | Gram ölçeği iki modelde de daha iyi. Metrik gram cinsinden kare hata ölçtüğü için yüksek biomass'lı örnekleri iyi tahmin etmek önemli. |
-
-### Hata analizi (B3)
-- En kötü 6 tahminin hepsi NSW'den ve hepsi büyük düşük tahmin (gerçek Total 111-186 g, tahmin 17-79 g). Bu 6 görüntü hatanın %26'sı.
-- Model tahminleri ortalamaya sıkıştırıyor. Total'i en yüksek %25 olan görüntüler hatanın %63'ü.
-- Üstten çekilen fotoğrafta hacim görünmüyor: yoğun çayırlar aynı görünüyor, uzun ama seyrek bitkiler (Phalaris, Lucerne) az tahmin ediliyor.
-
-## Submission Geçmişi
-Yarışma kapalı olduğu için late submission yapıldı. Skor ekran görüntüsü `submissions/` klasöründe.
-
-| # | Tarih | Notebook | Model | CV weighted R² | Public LB | Private LB |
-|---|-------|----------|-------|----------------|-----------|------------|
-| 1 | 11.11.2026 | `kaggle_submission.ipynb` (Kaggle V2) | B3: ResNet50 + Ridge, gram, alpha=1000 | 0.531 | 0.43504 | 0.35464 |
-
-**CV ile LB farkı:** CV 0.531, Public LB 0.435, Private LB 0.355. Private skor gizli testin büyük kısmında ölçüldüğü için daha güvenilir. Farkı anlamak için B3'ü farklı CV düzenleriyle tekrar değerlendirdik:
-
-| CV düzeni | B3 | B0 |
-|-----------|-----|-----|
-| State + tarih GroupKFold (kullandığımız) | 0.531 | 0.230 |
-| State bazlı (her fold'da 1 State hiç görülmemiş) | 0.373 | 0.089 |
-| Ay bazlı GroupKFold | 0.536 | 0.212 |
-
-Model hiç görmediği bir State'te test edilince skor Private LB'ye çok yakın çıkıyor (0.373 / 0.355). Ay bazlı bölmede düşüş yok.
-Yani fark zamandan değil konumdan geliyor: gizli test büyük ihtimalle eğitimdekinden farklı yerlerden ve bizim CV'miz aynı
-State'in başka tarihlerini eğitimde bıraktığı için iyimser. Assignment 2'de model seçimini State bazlı CV ile yapacağız.
-Kod: notebook Bölüm 15.
-
-## Veri Nasıl İndirilir
-Veri repo'ya eklenmiyor. Kaggle kuralları ve dosya boyutu nedeniyle `data/` klasörü `.gitignore`'da.
-1. Kaggle'da yarışma sayfasına gir ve kuralları kabul et
-2. Kaggle → Settings → API bölümünden token oluştur
-3. Notebook'un ilk hücreleri veriyi Kaggle API ile `data/` klasörüne otomatik indiriyor:
+## How to Download the Data
+The data is not stored in this repo. Because of the Kaggle rules and the file size, the `data/` folder is in `.gitignore`.
+1. Open the competition page on Kaggle and accept the rules
+2. Create a token under Kaggle → Settings → API
+3. The first cells of each notebook download the data into `data/` with the Kaggle API:
    `kaggle competitions download -c csiro-biomass -p data`
 
-## Nasıl Çalıştırılır
-1. Kaggle'da yarışma kurallarını kabul et ve Settings → API bölümünden token oluştur
-2. `assignment1_eda_baseline.ipynb` dosyasını Google Colab'da aç
-3. Colab Secrets'a `KAGGLE_API_TOKEN` adıyla token'ı ekle
-4. Çalışma zamanı → Çalışma zamanı türünü değiştir → GPU (B3 için)
-5. Çalışma zamanı → Tümünü çalıştır (veri yaklaşık 1 GB, otomatik indiriliyor)
+## File Structure
+- `assignment1_eda_baseline.ipynb`: Assignment 1. Problem definition, data overview (section 1), EDA (sections 2-9), preprocessing (section 9.1), baseline models, experiments and error analysis (sections 10-14), Kaggle submission and CV vs LB comparison (section 15), conclusion (section 16)
+- `assignment2_solution.ipynb`: Assignment 2. Our improved solution and its comparison with the Assignment 1 baselines
+- `kaggle_submission.ipynb`: the Kaggle submission notebook for B3. Internet is off on Kaggle, so the repo cannot be cloned there. That is why it holds an exact copy of the feature functions in `src/models.py`
+- `folds.csv`: 5-fold GroupKFold assignments, columns `image_path` and `fold`
+- `src/data.py`: data loading, GroupKFold by State and date, random KFold, folds by State and by month
+- `src/models.py`: B0, B2 and B3 models and cross-validation
+- `src/utils.py`: global weighted R² metric and helper tables
+- `src/__init__.py`: empty file that makes `src` a package
+- `requirements.txt`: Python packages we use
+- `submissions/`: Kaggle score screenshots
 
-## Dosya Yapısı
-- `assignment1_eda_baseline.ipynb`: problem tanımı (giriş), veri genel bakışı (bölüm 1), EDA (bölüm 2-9), ön işleme (bölüm 9.1), baseline modeller, deneyler ve hata analizi (bölüm 10-14), Kaggle submission ve CV ile LB karşılaştırması (bölüm 15), sonuç (bölüm 16)
-- `kaggle_submission.ipynb`: Kaggle'da çalışan submission notebook'u (B3). Kaggle'da internet kapalı olduğu için repo klonlanamıyor; bu yüzden `src/models.py`'deki özellik fonksiyonlarının birebir kopyasını içeriyor
-- `folds.csv`: 5-fold GroupKFold atamaları (`image_path`, `fold`)
-- `src/data.py`: veri okuma, GroupKFold (State + tarih), Random KFold, State bazlı ve ay bazlı fold'lar
-- `src/models.py`: B0, B2, B3 modelleri ve çapraz doğrulama
-- `src/utils.py`: global ağırlıklı R² metriği
-- `src/__init__.py`: boş dosya, `src` klasörünü paket yapar
-- `requirements.txt`: kullanılan Python paketleri
-- `submissions/`: Kaggle skor ekran görüntüleri
+---
 
-## İlerleme
-- 08.11.2026: Repo kuruldu, veri okuma ve pivot fonksiyonu eklendi
-- 08.11.2026: EDA tamamlandı: hedef dağılımları, metadata, görüntü, mevsim, örtü oranı, sol/sağ analizi
-- 10.11.2026: Ağırlıklı R² metriği ve 5-fold GroupKFold (State + tarih) eklendi, `folds.csv` oluşturuldu
-- 10.11.2026: Baseline modeller: B0 ortalama (0.230), B2 renk özellikleri + Ridge (0.336)
-- 10.11.2026: Deneyler: Random KFold skoru +0.046 şişiriyor; 3 hedef + toplam log1p'de çöküyor, gram ölçeği daha iyi
-- 10.11.2026: B3 pretrained ResNet50 özellikleri + Ridge (0.531, en iyi model)
-- 11.11.2026: Hata analizi: model yüksek biomass'ı az tahmin ediyor, en kötü tahminler NSW'de
-- 11.11.2026: Kaggle submission notebook'u ve ilk submit (B3, Public LB 0.43504, Private LB 0.35464)
-- 11.11.2026: README'ye sonuçlar ve submission geçmişi eklendi; CV-LB farkının konumdan geldiği bulundu
-- 13.11.2026: Notebook Bölüm 15: State bazlı ve ay bazlı CV ile LB karşılaştırması (State bazlı B3 0.373, Private LB 0.355)
-- 13.11.2026: Notebook'a Sonuç bölümü (16) eklendi; log1p kararının neden revize edildiği açıklandı
-- 13.11.2026: Notebook bölüm yapısı ve README düzenlendi
+# Assignment 1: EDA and Baselines
+
+## EDA Findings
+- The data is clean. There are no missing, duplicate or negative values
+- The Species label shows the main species, not the exact mix
+- The targets are right-skewed. We first planned to train on the log1p scale, but the gram scale worked better in our experiments. See Results
+- Total = Green + Dead + Clover and GDM = Green + Clover
+- Location and season are mixed up with each other, so we use GroupKFold
+- Green cover is related to GDM but it saturates on dense pastures
+- The left and right halves of an image are very similar
+- The hardest targets are Clover and Dead
+
+## Approach
+1. EDA: data quality, outliers, target distributions, metadata, images, season, green cover and left/right analysis
+2. Preprocessing: one row per image, image resizing, StandardScaler
+3. Baseline models: mean, color features + Ridge, pretrained CNN features + Ridge
+4. Validation: 5-fold GroupKFold CV, weighted R²
+
+## Results
+5-fold GroupKFold with groups of State and Sampling_Date. Global weighted R² on out-of-fold predictions.
+Details are in sections 10-15 of the notebook and the summary is in section 16.
+
+| Model | Features | Target scale | alpha | CV weighted R² | Fold std |
+|-------|----------|--------------|-------|----------------|----------|
+| B0 | Training mean of each target | - | - | 0.230 | 0.055 |
+| B2 | 15 color and cover features + Ridge | log1p | 100 | 0.336 | 0.108 |
+| B2 | 15 color and cover features + Ridge | gram | 100 | 0.381 | 0.050 |
+| B3 | 2048 ResNet50 features + Ridge | log1p | 1000 | 0.519 | 0.041 |
+| **B3** | **2048 ResNet50 features + Ridge** | **gram** | **1000** | **0.531** | **0.084** |
+
+Per-target R² for B3: Green 0.366, Dead 0.235, Clover 0.325, GDM 0.355, Total 0.402.
+
+The weighted R² is higher than the per-target R² values. The metric scores all 5 targets together against one overall mean. The target means are very different, about 45 g for Total and about 7 g for Clover. So even B0, which learns nothing, gets 0.230 while its per-target R² values are about 0. The real reference point for our models is 0.230, not 0.
+
+### Experiments
+| Experiment | Result |
+|------------|--------|
+| Random KFold vs GroupKFold, B2 log1p | Random KFold gives 0.382 ± 0.007 over 5 seeds, GroupKFold gives 0.336. Random KFold inflates the score by 0.046. B0 shows no gap, 0.230 against 0.231, so the gap comes from the model recognizing the same place and date. |
+| Predict 3 targets, add up GDM and Total | Much worse on the log1p scale. B2 drops from 0.336 to 0.196 and B3 from 0.519 to 0.365. Predictions turned back with `expm1` are below the mean and the error adds up. On the gram scale it is equal to the direct model. B2 0.380 against 0.381, B3 0.528 against 0.531. |
+| log1p vs gram scale | The gram scale is better for both models. The metric measures squared error in grams, so predicting high biomass samples well matters a lot. |
+
+### Error Analysis for B3
+- The 6 worst predictions are all from NSW and all are far too low. True Total is 111-186 g and the prediction is 17-79 g. These 6 images cause 26% of the error.
+- The model pulls its predictions toward the mean. Images in the top 25% by Total cause 63% of the error.
+- A top-down photo does not show volume. Dense pastures look the same, and tall but sparse plants such as Phalaris and Lucerne are under-predicted.
+
+## Kaggle Submission History
+The competition is closed, so we made a late submission. The score screenshot is in `submissions/`.
+
+| # | Date | Notebook | Model | CV weighted R² | Public LB | Private LB |
+|---|------|----------|-------|----------------|-----------|------------|
+| 1 | 11.11.2026 | `kaggle_submission.ipynb`, Kaggle version 2 | B3: ResNet50 + Ridge, gram, alpha=1000 | 0.531 | 0.43504 | 0.35464 |
+
+**CV vs LB gap:** CV is 0.531, Public LB is 0.435 and Private LB is 0.355. The private score is measured on the larger part of the hidden test set, so it is more reliable. To understand the gap we scored B3 again with other CV setups:
+
+| CV setup | B3 | B0 |
+|----------|-----|-----|
+| GroupKFold by State and date, the one we used | 0.531 | 0.230 |
+| Leave-one-State-out, each fold holds out one whole State | 0.373 | 0.089 |
+| GroupKFold by month | 0.536 | 0.212 |
+
+When the model is tested on a State it has never seen, the score is very close to Private LB, 0.373 against 0.355. Splitting by month causes no drop. So the gap comes from location, not time. The hidden test set most likely comes from different places than the training set. Our CV was too optimistic because it keeps other dates from the same State in training. In Assignment 2 we choose models with leave-one-State-out CV. Code: notebook section 15.
+
+## How to Run Assignment 1
+1. Accept the competition rules on Kaggle and create a token under Settings → API
+2. Open `assignment1_eda_baseline.ipynb` in Google Colab
+3. Add the token to Colab Secrets as `KAGGLE_API_TOKEN`
+4. Runtime → Change runtime type → GPU, needed for B3
+5. Runtime → Run all. The data is about 1 GB and downloads automatically
+
+---
+
+# Assignment 2: Improved Solution
+
+Notebook: `assignment2_solution.ipynb`
+
+## Solution Idea
+Our best Assignment 1 model was B3, frozen ResNet50 features with Ridge. In Assignment 2 we improve it step by step. Each step targets a problem we found in Assignment 1:
+
+| ID | Idea | Problem it targets |
+|----|------|--------------------|
+| H1 | Use less regularization so predictions spread out more | Predictions are pulled toward the mean |
+| H2 | Use DINOv2 features instead of ResNet50 | High biomass, Dead and Clover are weak |
+| H3 | Cut the image into more tiles to keep detail | High biomass is missed |
+| H4 | Add the 15 color features to the CNN features | Dead and Clover are weak |
+| H5 | Give high Total images more weight in training | Most of the error comes from high Total images |
+| H6 | Predict Green, Dead and Clover, then add them up | Predictions should be consistent |
+| H7 | Average the best two or three models | All |
+
+We do not train a large network from scratch. With 357 images that would be risky and hard to explain. Frozen features with a simple model on top worked best in Assignment 1.
+
+## Validation
+We fixed these rules before running any experiment.
+1. **Main score:** leave-one-State-out CV. Each of the 4 folds holds out one whole State. It was the closest to Kaggle private in Assignment 1, 0.373 against 0.355.
+2. **Second score:** the State and date GroupKFold from Assignment 1 in `folds.csv`, to compare directly with Assignment 1.
+3. For every model we report the weighted R² on both CVs, the score of each held out State and the R² of each target.
+4. Hyperparameters such as alpha are chosen only on the GroupKFold. Leave-one-State-out is only used for reporting.
+5. A change is kept if it improves the main score by at least 0.01 and does not make more than one State clearly worse.
+
+## Experiments
+To be added.
+
+## Final Comparison with Assignment 1
+To be added.
+
+## Kaggle Submission
+To be added.
+
+## How to Run Assignment 2
+To be added.
+
+---
+
+## Progress Log
+- 08.11.2026: Repo set up, data loading and pivot function added
+- 08.11.2026: EDA finished: target distributions, metadata, images, season, green cover, left/right analysis
+- 10.11.2026: Weighted R² metric and 5-fold GroupKFold by State and date added, `folds.csv` created
+- 10.11.2026: Baseline models: B0 mean 0.230, B2 color features + Ridge 0.336
+- 10.11.2026: Experiments: random KFold inflates the score by 0.046. Predicting 3 targets and adding them fails on log1p. The gram scale works better
+- 10.11.2026: B3 pretrained ResNet50 features + Ridge, 0.531, best model
+- 11.11.2026: Error analysis: the model under-predicts high biomass, the worst predictions are in NSW
+- 11.11.2026: Kaggle submission notebook and first submission, B3, Public LB 0.43504, Private LB 0.35464
+- 11.11.2026: Results and submission history added to the README. The CV vs LB gap comes from location
+- 13.11.2026: Notebook section 15: leave-one-State-out and by-month CV compared with LB, B3 0.373 against Private LB 0.355
+- 13.11.2026: Conclusion section 16 added to the notebook, with the reason for changing the log1p decision
+- 13.11.2026: Notebook sections and README reorganized
+- 16.12.2026: Assignment 2 notebook created. Recap of Assignment 1, plan and validation setup added
+- 20.12.2026: README translated to English and reorganized by assignment
