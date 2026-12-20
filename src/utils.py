@@ -32,3 +32,58 @@ def weighted_r2(y_true, y_pred, targets=None):
     ss_res = (w * (yt - yp) ** 2).sum()
     ss_tot = (w * (yt - ybar) ** 2).sum()
     return 1.0 - ss_res / ss_tot
+
+
+# ---------------------------------------------------------------------------
+# Assignment 2 helpers
+# ---------------------------------------------------------------------------
+TARGET_ORDER = ["Dry_Green_g", "Dry_Dead_g", "Dry_Clover_g", "GDM_g", "Dry_Total_g"]
+
+
+def state_scores(df, oof, fold_col="fold_state"):
+    """Weighted R2 for each held out State. Use with the leave-one-State-out folds."""
+    Y = df[TARGET_ORDER].to_numpy(dtype=float)
+    oof = np.asarray(oof, dtype=float)
+    scores = {}
+    for k in sorted(df[fold_col].unique()):
+        va = (df[fold_col] == k).to_numpy()
+        state = df.loc[va, "State"].iloc[0]
+        scores[state] = round(float(weighted_r2(Y[va], oof[va], TARGET_ORDER)), 3)
+    return scores
+
+
+def quartile_table(df, oof):
+    """Mean true and mean predicted Total for each quarter of the true Total."""
+    import pandas as pd
+
+    t = TARGET_ORDER.index("Dry_Total_g")
+    true_total = df["Dry_Total_g"].to_numpy(dtype=float)
+    pred_total = np.asarray(oof, dtype=float)[:, t]
+    quarter = pd.qcut(true_total, 4, labels=["lowest 25%", "25-50%", "50-75%", "highest 25%"])
+
+    table = pd.DataFrame({"quarter": quarter, "true": true_total, "pred": pred_total})
+    return table.groupby("quarter", observed=True).mean().round(1)
+
+
+def spread_table(df, oof):
+    """Standard deviation of true values and of predictions for each target.
+    If the prediction column is much smaller, predictions are pulled toward the mean."""
+    import pandas as pd
+
+    Y = df[TARGET_ORDER].to_numpy(dtype=float)
+    P = np.asarray(oof, dtype=float)
+    return pd.DataFrame({"true std": Y.std(axis=0), "pred std": P.std(axis=0)},
+                        index=TARGET_ORDER).round(1)
+
+
+def load_or_make(path, make):
+    """Load a saved feature array, or build it with make() and save it.
+    Feature extraction is slow, so we only do it once."""
+    import os
+
+    if os.path.exists(path):
+        return np.load(path)
+    X = np.asarray(make(), dtype=float)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    np.save(path, X)
+    return X

@@ -141,7 +141,13 @@ We fixed these rules before running any experiment.
 5. A change is kept if it improves the main score by at least 0.01 and does not make more than one State clearly worse.
 
 ## Experiments
-To be added.
+Scores are global weighted R². The main score is leave-one-State-out.
+
+| Step | Model | GroupKFold | Leave-one-State-out | NSW | Tas | Vic | WA |
+|------|-------|-----------|---------------------|-----|-----|-----|----|
+| E0 | B0 mean | 0.230 | 0.089 | -0.168 | -0.193 | 0.314 | -0.186 |
+| E0 | B2 color + Ridge | 0.381 | 0.188 | -0.044 | -0.084 | 0.358 | 0.180 |
+| E0 | B3 ResNet50 + Ridge | 0.531 | 0.373 | 0.149 | 0.261 | 0.573 | 0.047 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -168,4 +174,5 @@ To be added.
 - 13.11.2026: Conclusion section 16 added to the notebook, with the reason for changing the log1p decision
 - 13.11.2026: Notebook sections and README reorganized
 - 16.12.2026: Assignment 2 notebook created. Recap of Assignment 1, plan and validation setup added
-- 20.12.2026: README translated to English and reorganized by assignment
+- 20.12.2026: README rewritten and organized by assignment
+- 20.12.2026: E0: Assignment 1 baselines scored on both CVs. B2 on leave-one-State-out is 0.188

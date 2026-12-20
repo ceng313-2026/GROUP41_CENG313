@@ -156,3 +156,14 @@ def per_target_r2(Y, P, targets=TARGETS):
     Y, P = np.asarray(Y, float), np.asarray(P, float)
     return {t: 1 - ((Y[:, i] - P[:, i]) ** 2).sum() / ((Y[:, i] - Y[:, i].mean()) ** 2).sum()
             for i, t in enumerate(targets)}
+
+
+# --------------------------------------------------------------------------
+# Assignment 2: evaluate a model on both CV setups
+# --------------------------------------------------------------------------
+def evaluate(make_model, X, df):
+    """Run the same model on the Assignment 1 GroupKFold and on leave-one-State-out."""
+    oof_group, score_group, _ = cross_validate(make_model, X, df, fold_col="fold")
+    oof_state, score_state, _ = cross_validate(make_model, X, df, fold_col="fold_state")
+    return {"groupkfold": score_group, "state_cv": score_state,
+            "oof_group": oof_group, "oof_state": oof_state}
