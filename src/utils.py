@@ -87,3 +87,16 @@ def load_or_make(path, make):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     np.save(path, X)
     return X
+
+
+def results_table(df, results):
+    """One row per model: both CV scores, each held out State and the spread of Total predictions."""
+    import pandas as pd
+
+    rows = []
+    for name, r in results.items():
+        row = {"model": name, "GroupKFold": r["groupkfold"], "Leave-one-State-out": r["state_cv"]}
+        row.update(state_scores(df, r["oof_state"]))
+        row["Total pred std"] = r["oof_state"][:, TARGET_ORDER.index("Dry_Total_g")].std()
+        rows.append(row)
+    return pd.DataFrame(rows).set_index("model").round(3)

@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 from PIL import Image
+from sklearn.decomposition import PCA
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -73,10 +74,11 @@ class LogRidge:
     log=False: log1p dönüşümü yapılmaz, doğrudan gram ölçeğinde öğrenilir.
     """
 
-    def __init__(self, alpha=1.0, derive=False, log=True):
+    def __init__(self, alpha=1.0, derive=False, log=True, pca=None):
         self.alpha = alpha
         self.derive = derive
         self.log = log
+        self.pca = pca  # Assignment 2: number of PCA components, None means no PCA
 
     def fit(self, X, Y):
         Y = np.asarray(Y, dtype=float)
@@ -84,7 +86,10 @@ class LogRidge:
             Y = Y[:, BASE_IDX]
         if self.log:
             Y = np.log1p(Y)
-        self.model_ = make_pipeline(StandardScaler(), Ridge(alpha=self.alpha)).fit(X, Y)
+        steps = [StandardScaler()]
+        if self.pca:
+            steps.append(PCA(n_components=self.pca, random_state=42))
+        self.model_ = make_pipeline(*steps, Ridge(alpha=self.alpha)).fit(X, Y)
         return self
 
     def predict(self, X):

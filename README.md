@@ -148,6 +148,7 @@ Scores are global weighted R². The main score is leave-one-State-out.
 | E0 | B0 mean | 0.230 | 0.089 | -0.168 | -0.193 | 0.314 | -0.186 |
 | E0 | B2 color + Ridge | 0.381 | 0.188 | -0.044 | -0.084 | 0.358 | 0.180 |
 | E0 | B3 ResNet50 + Ridge | 0.531 | 0.373 | 0.149 | 0.261 | 0.573 | 0.047 |
+| E1 | PCA 32 + Ridge, alpha=1000 | 0.492 | 0.338 | 0.101 | 0.227 | 0.512 | 0.107 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -176,3 +177,4 @@ To be added.
 - 16.12.2026: Assignment 2 notebook created. Recap of Assignment 1, plan and validation setup added
 - 20.12.2026: README rewritten and organized by assignment
 - 20.12.2026: E0: Assignment 1 baselines scored on both CVs. B2 on leave-one-State-out is 0.188
+- 21.12.2026: E1: smaller alpha and PCA tested on ResNet50 features. Both are worse, B3 with alpha=1000 stays
