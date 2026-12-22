@@ -100,3 +100,11 @@ def results_table(df, results):
         row["Total pred std"] = r["oof_state"][:, TARGET_ORDER.index("Dry_Total_g")].std()
         rows.append(row)
     return pd.DataFrame(rows).set_index("model").round(3)
+
+
+def keep_change(df, old, new, min_gain=0.01):
+    """Our keep rule. The new model must add min_gain to leave-one-State-out
+    and may drop by more than min_gain on at most one State."""
+    old_states, new_states = state_scores(df, old["oof_state"]), state_scores(df, new["oof_state"])
+    worse = [s for s in old_states if new_states[s] < old_states[s] - min_gain]
+    return new["state_cv"] >= old["state_cv"] + min_gain and len(worse) <= 1

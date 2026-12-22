@@ -125,12 +125,15 @@ Our best Assignment 1 model was B3, frozen ResNet50 features with Ridge. In Assi
 | H1 | Use less regularization so predictions spread out more | Predictions are pulled toward the mean |
 | H2 | Use DINOv2 features instead of ResNet50 | High biomass, Dead and Clover are weak |
 | H3 | Cut the image into more tiles to keep detail | High biomass is missed |
-| H4 | Add the 15 color features to the CNN features | Dead and Clover are weak |
-| H5 | Give high Total images more weight in training | Most of the error comes from high Total images |
-| H6 | Predict Green, Dead and Clover, then add them up | Predictions should be consistent |
-| H7 | Average the best two or three models | All |
+| H4 | Weight DINOv2 patches by their share of green pixels, our own idea based on the EDA | Soil and shadow count as much as plants |
+| H5 | Try other models on top of DINOv2: SVR, Kernel Ridge and a small MLP | Ridge may be too simple |
+| H6 | Stretch predictions away from the mean with a correction learned inside CV, our own idea | Predictions are pulled toward the mean |
+| H7 | Predict Green, Dead and Clover, then add them up | Predictions should be consistent |
+| H8 | Average the best two or three models | All |
 
 Each idea is tested in one experiment with the same number. E1 tests H1, E2 tests H2 and so on. E0 is the starting point, the Assignment 1 baselines scored again on both CVs.
+
+At the end we compare the final model with Assignment 1 using plots and bootstrap confidence intervals, to check that the gain is not luck on 357 images.
 
 We do not train a large network from scratch. With 357 images that would be risky and hard to explain. Frozen features with a simple model on top worked best in Assignment 1.
 
@@ -139,8 +142,8 @@ We fixed these rules before running any experiment.
 1. **Main score:** leave-one-State-out CV. Each of the 4 folds holds out one whole State. It was the closest to Kaggle private in Assignment 1, 0.373 against 0.355.
 2. **Second score:** the State and date GroupKFold from Assignment 1 in `folds.csv`, to compare directly with Assignment 1.
 3. For every model we report the weighted R² on both CVs, the score of each held out State and the R² of each target.
-4. Hyperparameters such as alpha are chosen only on the GroupKFold. Leave-one-State-out is only used for reporting.
-5. A change is kept if it improves the main score by at least 0.01 and does not make more than one State clearly worse.
+4. Hyperparameters such as alpha, PCA size and color weight are chosen only on the GroupKFold.
+5. Feature and model changes follow a keep rule. A change is kept if it improves the main score by at least 0.01 and at most one State drops by more than 0.01.
 
 ## Experiments
 Scores are global weighted R². The main score is leave-one-State-out. E0 is the starting point and each Ek tests idea Hk.
@@ -150,9 +153,10 @@ Scores are global weighted R². The main score is leave-one-State-out. E0 is the
 | E0 | B0 mean | 0.230 | 0.089 | -0.168 | -0.193 | 0.314 | -0.186 |
 | E0 | B2 color + Ridge | 0.381 | 0.188 | -0.044 | -0.084 | 0.358 | 0.180 |
 | E0 | B3 ResNet50 + Ridge | 0.531 | 0.373 | 0.149 | 0.261 | 0.573 | 0.047 |
-| E1 | PCA 32 + Ridge, alpha=1000 | 0.492 | 0.338 | 0.101 | 0.227 | 0.512 | 0.107 |
+| E1 | ResNet50, PCA 32 + Ridge, alpha=1000 | 0.492 | 0.338 | 0.101 | 0.227 | 0.512 | 0.107 |
 | E2 | DINOv2 small + Ridge, alpha=100 | 0.700 | 0.591 | 0.483 | 0.375 | 0.723 | 0.656 |
-| E2 | DINOv2 base + Ridge, alpha=1000 | 0.692 | **0.628** | 0.491 | 0.546 | 0.712 | 0.662 |
+| E2 | DINOv2 base + Ridge, alpha=1000 | 0.692 | 0.628 | 0.491 | 0.546 | 0.712 | 0.662 |
+| E3 | DINOv2 base, 8 tiles at 448, alpha=1000 | 0.729 | **0.639** | 0.529 | 0.502 | 0.721 | 0.720 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -183,3 +187,4 @@ To be added.
 - 20.12.2026: E0: Assignment 1 baselines scored on both CVs. B2 on leave-one-State-out is 0.188
 - 21.12.2026: E1: smaller alpha and PCA tested on ResNet50 features. Both are worse, B3 with alpha=1000 stays
 - 22.12.2026: E2: DINOv2 features. Base gets 0.628 on leave-one-State-out against 0.373 for B3 and becomes the new reference
+- 22.12.2026: E3: 8 tiles at 448 instead of 2 halves. Main score 0.639, the new reference
