@@ -130,6 +130,8 @@ Our best Assignment 1 model was B3, frozen ResNet50 features with Ridge. In Assi
 | H6 | Predict Green, Dead and Clover, then add them up | Predictions should be consistent |
 | H7 | Average the best two or three models | All |
 
+Each idea is tested in one experiment with the same number. E1 tests H1, E2 tests H2 and so on. E0 is the starting point, the Assignment 1 baselines scored again on both CVs.
+
 We do not train a large network from scratch. With 357 images that would be risky and hard to explain. Frozen features with a simple model on top worked best in Assignment 1.
 
 ## Validation
@@ -141,7 +143,7 @@ We fixed these rules before running any experiment.
 5. A change is kept if it improves the main score by at least 0.01 and does not make more than one State clearly worse.
 
 ## Experiments
-Scores are global weighted R². The main score is leave-one-State-out.
+Scores are global weighted R². The main score is leave-one-State-out. E0 is the starting point and each Ek tests idea Hk.
 
 | Step | Model | GroupKFold | Leave-one-State-out | NSW | Tas | Vic | WA |
 |------|-------|-----------|---------------------|-----|-----|-----|----|
@@ -149,6 +151,8 @@ Scores are global weighted R². The main score is leave-one-State-out.
 | E0 | B2 color + Ridge | 0.381 | 0.188 | -0.044 | -0.084 | 0.358 | 0.180 |
 | E0 | B3 ResNet50 + Ridge | 0.531 | 0.373 | 0.149 | 0.261 | 0.573 | 0.047 |
 | E1 | PCA 32 + Ridge, alpha=1000 | 0.492 | 0.338 | 0.101 | 0.227 | 0.512 | 0.107 |
+| E2 | DINOv2 small + Ridge, alpha=100 | 0.700 | 0.591 | 0.483 | 0.375 | 0.723 | 0.656 |
+| E2 | DINOv2 base + Ridge, alpha=1000 | 0.692 | **0.628** | 0.491 | 0.546 | 0.712 | 0.662 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -178,3 +182,4 @@ To be added.
 - 20.12.2026: README rewritten and organized by assignment
 - 20.12.2026: E0: Assignment 1 baselines scored on both CVs. B2 on leave-one-State-out is 0.188
 - 21.12.2026: E1: smaller alpha and PCA tested on ResNet50 features. Both are worse, B3 with alpha=1000 stays
+- 22.12.2026: E2: DINOv2 features. Base gets 0.628 on leave-one-State-out against 0.373 for B3 and becomes the new reference

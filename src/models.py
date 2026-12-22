@@ -172,3 +172,38 @@ def evaluate(make_model, X, df):
     oof_state, score_state, _ = cross_validate(make_model, X, df, fold_col="fold_state")
     return {"groupkfold": score_group, "state_cv": score_state,
             "oof_group": oof_group, "oof_state": oof_state}
+
+
+# --------------------------------------------------------------------------
+# Assignment 2: DINOv2 features
+# --------------------------------------------------------------------------
+def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch_size=16, tile=448,
+                            device=None):
+    """Frozen DINOv2 features, same left and right halves as extract_cnn_features.
+
+    Each half is resized to tile x tile. 448 is a multiple of the 14 pixel patch size.
+    The feature of a half is the CLS token joined with the mean of the patch tokens,
+    as in the DINOv2 paper. The two halves are averaged.
+    name can also be a local folder, which is how we load the model on Kaggle.
+    """
+    import torch
+    from torchvision import transforms as T
+    from transformers import AutoModel
+
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    net = AutoModel.from_pretrained(name).eval().to(device)
+    prep = T.Compose([T.Resize((tile, tile)), T.ToTensor(),
+                      T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
+
+    feats, paths = [], list(df["image_path"])
+    with torch.no_grad():
+        for i in range(0, len(paths), batch_size):
+            halves = []
+            for p in paths[i:i + batch_size]:
+                im = Image.open(f"{root}/{p}").convert("RGB")
+                w, h = im.size
+                halves += [prep(im.crop((0, 0, w // 2, h))), prep(im.crop((w // 2, 0, w, h)))]
+            tokens = net(pixel_values=torch.stack(halves).to(device)).last_hidden_state
+            out = torch.cat([tokens[:, 0], tokens[:, 1:].mean(1)], dim=1).cpu().numpy()
+            feats.append(out.reshape(-1, 2, out.shape[-1]).mean(1))
+    return pd.DataFrame(np.vstack(feats), index=df.index)
