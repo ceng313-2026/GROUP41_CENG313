@@ -157,6 +157,7 @@ Scores are global weighted R². The main score is leave-one-State-out. E0 is the
 | E2 | DINOv2 small + Ridge, alpha=100 | 0.700 | 0.591 | 0.483 | 0.375 | 0.723 | 0.656 |
 | E2 | DINOv2 base + Ridge, alpha=1000 | 0.692 | 0.628 | 0.491 | 0.546 | 0.712 | 0.662 |
 | E3 | DINOv2 base, 8 tiles at 448, alpha=1000 | 0.729 | **0.639** | 0.529 | 0.502 | 0.721 | 0.720 |
+| E4 | + green-weighted pooling, alpha=1000 | 0.729 | 0.634 | 0.534 | 0.474 | 0.726 | 0.686 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -188,3 +189,4 @@ To be added.
 - 21.12.2026: E1: smaller alpha and PCA tested on ResNet50 features. Both are worse, B3 with alpha=1000 stays
 - 22.12.2026: E2: DINOv2 features. Base gets 0.628 on leave-one-State-out against 0.373 for B3 and becomes the new reference
 - 22.12.2026: E3: 8 tiles at 448 instead of 2 halves. Main score 0.639, the new reference
+- 23.12.2026: E4: green-weighted pooling, our own idea. Main score 0.634, not kept

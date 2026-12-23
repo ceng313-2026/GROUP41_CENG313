@@ -178,7 +178,7 @@ def evaluate(make_model, X, df):
 # Assignment 2: DINOv2 features
 # --------------------------------------------------------------------------
 def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch_size=16, tile=448,
-                            grid=(1, 2), device=None):
+                            grid=(1, 2), green_pool=False, device=None):
     """Frozen DINOv2 features for each image.
 
     The image is cut into a grid of tiles, rows x cols. The default (1, 2) gives the same
@@ -186,16 +186,23 @@ def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch
     448 and 224 are multiples of the 14 pixel patch size.
     The feature of a tile is the CLS token joined with the mean of the patch tokens,
     as in the DINOv2 paper. The tiles of an image are averaged.
+
+    green_pool=True adds a third part: a weighted mean of the patch tokens, where the
+    weight of a patch is its share of green pixels (g > r and g > b, the cover measure
+    from our Assignment 1 EDA). Patches with plants count more than soil and shadow.
+
     name can also be a local folder, which is how we load the model on Kaggle.
     """
     import torch
+    import torch.nn.functional as F
     from torchvision import transforms as T
     from transformers import AutoModel
 
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     net = AutoModel.from_pretrained(name).eval().to(device)
-    prep = T.Compose([T.Resize((tile, tile)), T.ToTensor(),
-                      T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
+    prep = T.Compose([T.Resize((tile, tile)), T.ToTensor()])
+    norm = T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+    patch = net.config.patch_size
     rows, cols = grid
 
     feats, paths = [], list(df["image_path"])
@@ -207,7 +214,15 @@ def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch
                 tw, th = im.size[0] // cols, im.size[1] // rows
                 crops += [prep(im.crop((c * tw, r * th, (c + 1) * tw, (r + 1) * th)))
                           for r in range(rows) for c in range(cols)]
-            tokens = net(pixel_values=torch.stack(crops).to(device)).last_hidden_state
-            out = torch.cat([tokens[:, 0], tokens[:, 1:].mean(1)], dim=1).cpu().numpy()
+            x = torch.stack(crops).to(device)
+            tokens = net(pixel_values=norm(x)).last_hidden_state
+            parts = [tokens[:, 0], tokens[:, 1:].mean(1)]
+            if green_pool:
+                r, g, b = x[:, 0], x[:, 1], x[:, 2]
+                green = ((g > r) & (g > b)).float().unsqueeze(1)
+                w = F.avg_pool2d(green, patch).flatten(1) + 1e-6  # share of green pixels per patch
+                w = w / w.sum(1, keepdim=True)
+                parts.append((tokens[:, 1:] * w.unsqueeze(-1)).sum(1))
+            out = torch.cat(parts, dim=1).cpu().numpy()
             feats.append(out.reshape(-1, rows * cols, out.shape[-1]).mean(1))
     return pd.DataFrame(np.vstack(feats), index=df.index)
