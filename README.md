@@ -33,8 +33,8 @@ The data is not stored in this repo. Because of the Kaggle rules and the file si
 - `kaggle_submission.ipynb`: the Kaggle submission notebook for B3. Internet is off on Kaggle, so the repo cannot be cloned there. That is why it holds an exact copy of the feature functions in `src/models.py`
 - `folds.csv`: 5-fold GroupKFold assignments, columns `image_path` and `fold`
 - `src/data.py`: data loading, GroupKFold by State and date, random KFold, folds by State and by month
-- `src/models.py`: B0, B2 and B3 models and cross-validation
-- `src/utils.py`: global weighted R² metric and helper tables
+- `src/models.py`: B0, B2 and B3 models, cross-validation, ResNet50 and DINOv2 feature extraction and the model heads used in Assignment 2
+- `src/utils.py`: global weighted R² metric, helper tables and the keep rule used in Assignment 2
 - `src/__init__.py`: empty file that makes `src` a package
 - `requirements.txt`: Python packages we use
 - `submissions/`: Kaggle score screenshots
@@ -158,6 +158,9 @@ Scores are global weighted R². The main score is leave-one-State-out. E0 is the
 | E2 | DINOv2 base + Ridge, alpha=1000 | 0.692 | 0.628 | 0.491 | 0.546 | 0.712 | 0.662 |
 | E3 | DINOv2 base, 8 tiles at 448, alpha=1000 | 0.729 | **0.639** | 0.529 | 0.502 | 0.721 | 0.720 |
 | E4 | + green-weighted pooling, alpha=1000 | 0.729 | 0.634 | 0.534 | 0.474 | 0.726 | 0.686 |
+| E5 | 8 tiles at 448 + SVR, C=10 | 0.675 | 0.498 | 0.251 | 0.447 | 0.685 | 0.516 |
+| E5 | 8 tiles at 448 + Kernel Ridge, alpha=0.001 | 0.673 | 0.493 | 0.213 | 0.481 | 0.682 | 0.578 |
+| E5 | 8 tiles at 448 + MLP, alpha=10 | 0.717 | 0.614 | 0.562 | 0.415 | 0.639 | 0.648 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -190,3 +193,4 @@ To be added.
 - 22.12.2026: E2: DINOv2 features. Base gets 0.628 on leave-one-State-out against 0.373 for B3 and becomes the new reference
 - 22.12.2026: E3: 8 tiles at 448 instead of 2 halves. Main score 0.639, the new reference
 - 23.12.2026: E4: green-weighted pooling, our own idea. Main score 0.634, not kept
+- 23.12.2026: E5: SVR, Kernel Ridge and MLP tried on the DINOv2 features. None beats Ridge

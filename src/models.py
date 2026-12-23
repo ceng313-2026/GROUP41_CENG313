@@ -226,3 +226,29 @@ def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch
             out = torch.cat(parts, dim=1).cpu().numpy()
             feats.append(out.reshape(-1, rows * cols, out.shape[-1]).mean(1))
     return pd.DataFrame(np.vstack(feats), index=df.index)
+
+
+# --------------------------------------------------------------------------
+# Assignment 2: other models on top of the features
+# --------------------------------------------------------------------------
+class ScaledHead:
+    """Scale X and Y, fit any sklearn regressor, then return predictions in grams, clipped at 0.
+
+    make_estimator builds a new regressor for each fit. We use it to try SVR,
+    Kernel Ridge and an MLP on the DINOv2 features.
+    """
+
+    def __init__(self, make_estimator):
+        self.make_estimator = make_estimator
+
+    def fit(self, X, Y):
+        Y = np.asarray(Y, dtype=float)
+        self.x_scaler_ = StandardScaler().fit(X)
+        self.y_mean_, self.y_std_ = Y.mean(axis=0), Y.std(axis=0)
+        Z = (Y - self.y_mean_) / self.y_std_
+        self.model_ = self.make_estimator().fit(self.x_scaler_.transform(X), Z)
+        return self
+
+    def predict(self, X):
+        p = self.model_.predict(self.x_scaler_.transform(X)) * self.y_std_ + self.y_mean_
+        return np.clip(p, 0, None)
