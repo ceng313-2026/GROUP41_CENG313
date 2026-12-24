@@ -118,7 +118,7 @@ When the model is tested on a State it has never seen, the score is very close t
 Notebook: `assignment2_solution.ipynb`
 
 ## Solution Idea
-Our best Assignment 1 model was B3, frozen ResNet50 features with Ridge. In Assignment 2 we improve it step by step. Each step targets a problem we found in Assignment 1:
+We start from B3, ResNet50 features with Ridge, and improve it step by step. Each idea targets a problem from Assignment 1.
 
 | ID | Idea | Problem it targets |
 |----|------|--------------------|
@@ -127,26 +127,24 @@ Our best Assignment 1 model was B3, frozen ResNet50 features with Ridge. In Assi
 | H3 | Cut the image into more tiles to keep detail | High biomass is missed |
 | H4 | Weight DINOv2 patches by their share of green pixels, our own idea based on the EDA | Soil and shadow count as much as plants |
 | H5 | Try other models on top of DINOv2: SVR, Kernel Ridge and a small MLP | Ridge may be too simple |
-| H6 | Stretch predictions away from the mean with a correction learned inside CV, our own idea | Predictions are pulled toward the mean |
-| H7 | Predict Green, Dead and Clover, then add them up | Predictions should be consistent |
-| H8 | Average the best two or three models | All |
+| H6 | Predict Green, Dead and Clover, then add them up | Predictions should be consistent |
+| H7 | Stretch predictions away from the mean with a correction learned inside CV, our own idea | Predictions are pulled toward the mean |
+| H8 | Average the features of flipped copies of each image | Small data, noisy predictions |
+| H9 | Try other frozen backbones: DINOv2 large and CLIP | A bigger or different model may see more |
+| H10 | Predict Height and NDVI from the photo first, then biomass, our own idea | Height and NDVI are only in train but track biomass, Spearman 0.73 for Height and Total |
+| H11 | Combine the best models, also per target | SVR is better on Clover, Ridge on Total |
 
-Each idea is tested in one experiment with the same number. E1 tests H1, E2 tests H2 and so on. E0 is the starting point, the Assignment 1 baselines scored again on both CVs.
-
-At the end we compare the final model with Assignment 1 using plots and bootstrap confidence intervals, to check that the gain is not luck on 357 images.
-
-We do not train a large network from scratch. With 357 images that would be risky and hard to explain. Frozen features with a simple model on top worked best in Assignment 1.
+Experiment Ek tests idea Hk. E0 is the Assignment 1 baselines scored again. After the experiments we compare the final model with Assignment 1 with plots and bootstrap confidence intervals, and add a learning curve, biomass heatmaps and an error gallery.
 
 ## Validation
-We fixed these rules before running any experiment.
-1. **Main score:** leave-one-State-out CV. Each of the 4 folds holds out one whole State. It was the closest to Kaggle private in Assignment 1, 0.373 against 0.355.
-2. **Second score:** the State and date GroupKFold from Assignment 1 in `folds.csv`, to compare directly with Assignment 1.
-3. For every model we report the weighted R² on both CVs, the score of each held out State and the R² of each target.
-4. Hyperparameters such as alpha, PCA size and color weight are chosen only on the GroupKFold.
-5. Feature and model changes follow a keep rule. A change is kept if it improves the main score by at least 0.01 and at most one State drops by more than 0.01.
+1. **Main score:** leave-one-State-out CV. It was the closest to Kaggle private in Assignment 1, 0.373 against 0.355.
+2. **Second score:** the GroupKFold from Assignment 1 (`folds.csv`).
+3. We report both scores, each State and each target.
+4. Hyperparameters such as alpha are chosen only on the GroupKFold.
+5. **Keep rule:** a change stays if it adds at least 0.01 to the main score and at most one State drops by more than 0.01.
 
 ## Experiments
-Scores are global weighted R². The main score is leave-one-State-out. E0 is the starting point and each Ek tests idea Hk.
+Global weighted R². The State columns are the score when that State is held out.
 
 | Step | Model | GroupKFold | Leave-one-State-out | NSW | Tas | Vic | WA |
 |------|-------|-----------|---------------------|-----|-----|-----|----|
@@ -161,6 +159,7 @@ Scores are global weighted R². The main score is leave-one-State-out. E0 is the
 | E5 | 8 tiles at 448 + SVR, C=10 | 0.675 | 0.498 | 0.251 | 0.447 | 0.685 | 0.516 |
 | E5 | 8 tiles at 448 + Kernel Ridge, alpha=0.001 | 0.673 | 0.493 | 0.213 | 0.481 | 0.682 | 0.578 |
 | E5 | 8 tiles at 448 + MLP, alpha=10 | 0.717 | 0.614 | 0.562 | 0.415 | 0.639 | 0.648 |
+| E6 | 8 tiles at 448, predict parts and sum them, alpha=1000 | 0.725 | 0.637 | 0.529 | 0.497 | 0.717 | 0.721 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -194,3 +193,4 @@ To be added.
 - 22.12.2026: E3: 8 tiles at 448 instead of 2 halves. Main score 0.639, the new reference
 - 23.12.2026: E4: green-weighted pooling, our own idea. Main score 0.634, not kept
 - 23.12.2026: E5: SVR, Kernel Ridge and MLP tried on the DINOv2 features. None beats Ridge
+- 24.12.2026: E6: predict Green, Dead and Clover and add them up. Main score 0.637, not kept
