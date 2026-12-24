@@ -252,3 +252,45 @@ class ScaledHead:
     def predict(self, X):
         p = self.model_.predict(self.x_scaler_.transform(X)) * self.y_std_ + self.y_mean_
         return np.clip(p, 0, None)
+
+
+# --------------------------------------------------------------------------
+# Assignment 2: stretch predictions away from the mean (our own idea)
+# --------------------------------------------------------------------------
+class Stretch:
+    """Fit a model, then move its predictions away from the training mean.
+
+    p_new = mean + slope * (p - mean), clipped at 0.
+    factor=None learns one slope per target. Inside the training data we make
+    out-of-fold predictions with an inner 5-fold split and fit the true values on them.
+    A number uses that slope for all targets.
+    keep_sums=True stretches only Green, Dead and Clover and rebuilds GDM and Total,
+    so the predictions still add up.
+    """
+
+    def __init__(self, make_model, factor=None, keep_sums=False, inner_splits=5):
+        self.make_model = make_model
+        self.factor = factor
+        self.keep_sums = keep_sums
+        self.inner_splits = inner_splits
+
+    def fit(self, X, Y):
+        from sklearn.model_selection import KFold
+
+        X, Y = np.asarray(X), np.asarray(Y, dtype=float)
+        self.model_ = self.make_model().fit(X, Y)
+        self.mean_ = Y.mean(axis=0)
+        if self.factor is None:
+            inner = np.zeros_like(Y)
+            for tr, va in KFold(self.inner_splits, shuffle=True, random_state=42).split(X):
+                inner[va] = self.make_model().fit(X[tr], Y[tr]).predict(X[va])
+            d = inner - inner.mean(axis=0)
+            self.slope_ = (d * (Y - self.mean_)).sum(axis=0) / (d ** 2).sum(axis=0)
+        else:
+            self.slope_ = np.full(Y.shape[1], float(self.factor))
+        return self
+
+    def predict(self, X):
+        p = self.model_.predict(np.asarray(X))
+        p = np.clip(self.mean_ + self.slope_ * (p - self.mean_), 0, None)
+        return derive_from_base(p[:, BASE_IDX]) if self.keep_sums else p
