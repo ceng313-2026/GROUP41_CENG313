@@ -161,6 +161,7 @@ Global weighted R². The State columns are the score when that State is held out
 | E5 | 8 tiles at 448 + MLP, alpha=10 | 0.717 | 0.614 | 0.562 | 0.415 | 0.639 | 0.648 |
 | E6 | 8 tiles at 448, predict parts and sum them, alpha=1000 | 0.725 | 0.637 | 0.529 | 0.497 | 0.717 | 0.721 |
 | E7 | 8 tiles at 448 + learned stretch | 0.726 | 0.642 | 0.546 | 0.482 | 0.721 | 0.727 |
+| E8 | 8 tiles at 448 + flips, alpha=1000 | 0.731 | 0.645 | 0.529 | 0.529 | 0.732 | 0.701 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -196,3 +197,4 @@ To be added.
 - 23.12.2026: E5: SVR, Kernel Ridge and MLP tried on the DINOv2 features. None beats Ridge
 - 24.12.2026: E6: predict Green, Dead and Clover and add them up. Main score 0.637, not kept
 - 24.12.2026: E7: stretch predictions away from the mean, our second own idea. Main score 0.642, below the keep rule
+- 25.12.2026: E8: test-time flips. Main score 0.645, below the keep rule. Features are now cached in Google Drive
