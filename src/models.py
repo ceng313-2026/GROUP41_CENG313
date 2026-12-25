@@ -239,6 +239,43 @@ def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch
     return pd.DataFrame(np.vstack(feats), index=df.index)
 
 
+def extract_clip_features(df, root="data", name="openai/clip-vit-base-patch16", batch_size=4, tile=224,
+                          grid=(2, 4), flips=False, device=None):
+    """Frozen CLIP image features, with the same tiles and flips as extract_dinov2_features.
+
+    The feature of a tile is CLIP's pooled image output joined with the mean of the patch tokens.
+    CLIP was trained at 224x224, so we keep that size for each tile.
+    """
+    import torch
+    from torchvision import transforms as T
+    from transformers import CLIPVisionModel
+
+    from transformers.utils import logging
+
+    logging.set_verbosity_error()  # the CLIP checkpoint also holds the text model, which we do not load
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    net = CLIPVisionModel.from_pretrained(name).eval().to(device)
+    prep = T.Compose([T.Resize((tile, tile)), T.ToTensor()])
+    norm = T.Normalize([0.4815, 0.4578, 0.4082], [0.2686, 0.2613, 0.2758])
+    n_tiles = grid[0] * grid[1]
+
+    feats, paths = [], list(df["image_path"])
+    with torch.no_grad():
+        for i in range(0, len(paths), batch_size):
+            crops = []
+            for p in paths[i:i + batch_size]:
+                crops += tile_crops(Image.open(f"{root}/{p}").convert("RGB"), grid, prep)
+            x = torch.stack(crops).to(device)
+            views = [x, x.flip(-1), x.flip(-2)] if flips else [x]
+            outs = []
+            for v in views:
+                o = net(pixel_values=norm(v))
+                outs.append(torch.cat([o.pooler_output, o.last_hidden_state[:, 1:].mean(1)], dim=1))
+            out = torch.stack(outs).mean(0).cpu().numpy()
+            feats.append(out.reshape(-1, n_tiles, out.shape[-1]).mean(1))
+    return pd.DataFrame(np.vstack(feats), index=df.index)
+
+
 # --------------------------------------------------------------------------
 # Assignment 2: other models on top of the features
 # --------------------------------------------------------------------------
