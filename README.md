@@ -144,7 +144,7 @@ Experiment Ek tests idea Hk. E0 is the Assignment 1 baselines scored again. Afte
 5. **Keep rule:** a change stays if it adds at least 0.01 to the main score and at most one State drops by more than 0.01.
 
 ## Experiments
-Global weighted R². The State columns are the score when that State is held out.
+Global weighted R². The State columns are the score when that State is held out. The bold score is the model we build on. E7 and E8 scored a little higher, but they did not pass the keep rule.
 
 | Step | Model | GroupKFold | Leave-one-State-out | NSW | Tas | Vic | WA |
 |------|-------|-----------|---------------------|-----|-----|-----|----|
@@ -164,6 +164,7 @@ Global weighted R². The State columns are the score when that State is held out
 | E8 | 8 tiles at 448 + flips, alpha=1000 | 0.731 | 0.645 | 0.529 | 0.529 | 0.732 | 0.701 |
 | E9 | DINOv2 large, 8 tiles at 448, alpha=1000 | 0.726 | 0.600 | 0.480 | 0.462 | 0.657 | 0.759 |
 | E9 | CLIP ViT-B/16, 8 tiles at 224, alpha=300 | 0.658 | 0.574 | 0.404 | 0.560 | 0.664 | 0.428 |
+| E10 | 8 tiles at 448 + predicted Height and NDVI, weight=10 | 0.731 | 0.643 | 0.548 | 0.488 | 0.720 | 0.707 |
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -201,3 +202,4 @@ To be added.
 - 24.12.2026: E7: stretch predictions away from the mean, our second own idea. Main score 0.642, below the keep rule
 - 25.12.2026: E8: test-time flips. Main score 0.645, below the keep rule. Features are now cached in Google Drive
 - 25.12.2026: E9: DINOv2 large and CLIP compared with DINOv2 base. Base stays the best
+- 27.12.2026: E10: predict Height and NDVI from the photo first, our third own idea. Main score 0.643, below the keep rule. With the true values the main score falls to 0.043

@@ -342,3 +342,59 @@ class Stretch:
         p = self.model_.predict(np.asarray(X))
         p = np.clip(self.mean_ + self.slope_ * (p - self.mean_), 0, None)
         return derive_from_base(p[:, BASE_IDX]) if self.keep_sums else p
+
+
+# --------------------------------------------------------------------------
+# Assignment 2: predict Height and NDVI first, then biomass (our own idea)
+# --------------------------------------------------------------------------
+class HeightFirst:
+    """Predict Height and NDVI from the image features, then use them as two extra features.
+
+    Height and NDVI exist only in train. So the last two columns of X hold the true
+    Height and NDVI. fit uses them as targets for the first model. predict never reads them,
+    it predicts them from the image features. On test data they can be zeros.
+
+    Inside the training data the extra features are out-of-fold predictions from an inner
+    5-fold split, so the biomass model learns from guesses as noisy as the ones it gets at test time.
+    Both features are scaled and multiplied by weight. A larger weight means less shrinkage
+    for them in Ridge. weight=0 gives back the plain Ridge model.
+    oracle=True uses the true values in fit and predict. That is only an upper bound,
+    it cannot be used at test time.
+    """
+
+    def __init__(self, alpha=1000, aux_alpha=1000, weight=1.0, oracle=False, inner_splits=5):
+        self.alpha = alpha
+        self.aux_alpha = aux_alpha
+        self.weight = weight
+        self.oracle = oracle
+        self.inner_splits = inner_splits
+
+    def _aux_model(self):
+        return make_pipeline(StandardScaler(), Ridge(alpha=self.aux_alpha))
+
+    def _join(self, X, A):
+        return np.hstack([self.x_scaler_.transform(X), self.weight * self.a_scaler_.transform(A)])
+
+    def fit(self, X, Y):
+        from sklearn.model_selection import KFold
+
+        X, Y = np.asarray(X, dtype=float), np.asarray(Y, dtype=float)
+        X, A = X[:, :-2], X[:, -2:]
+        if self.oracle:
+            A_used = A
+        else:
+            A_used = np.zeros_like(A)
+            for tr, va in KFold(self.inner_splits, shuffle=True, random_state=42).split(X):
+                A_used[va] = self._aux_model().fit(X[tr], A[tr]).predict(X[va])
+            self.aux_ = self._aux_model().fit(X, A)
+        self.x_scaler_ = StandardScaler().fit(X)
+        self.a_scaler_ = StandardScaler().fit(A_used)
+        self.model_ = Ridge(alpha=self.alpha).fit(self._join(X, A_used), Y)
+        return self
+
+    def predict(self, X):
+        X = np.asarray(X, dtype=float)
+        X, A = X[:, :-2], X[:, -2:]
+        if not self.oracle:
+            A = self.aux_.predict(X)
+        return np.clip(self.model_.predict(self._join(X, A)), 0, None)
