@@ -171,7 +171,17 @@ Global weighted R². The State columns are the score when that State is held out
 **Final model:** E3, DINOv2 base with 8 tiles at 448 and Ridge, alpha=1000. None of the changes after it passed the keep rule.
 
 ## Final Comparison with Assignment 1
-To be added.
+Section 15 of the notebook. Global weighted R², the State columns are leave-one-State-out.
+
+| Model | GroupKFold | Leave-one-State-out | NSW | Tas | Vic | WA |
+|-------|-----------|---------------------|-----|-----|-----|----|
+| B3, Assignment 1 | 0.531 | 0.373 | 0.149 | 0.261 | 0.573 | 0.047 |
+| Final model | 0.729 | 0.639 | 0.529 | 0.502 | 0.721 | 0.720 |
+
+- The final model is better on every State and every target. Clover is still the weakest target, with R² 0.022.
+- The whole gain comes from two steps, DINOv2 base features in E2 and 8 tiles in E3.
+- We resampled 30 groups of the same State and day 1000 times. The 95% interval of the gain is 0.178 to 0.352, and the final model is better in every resample.
+- Predictions are still pulled toward the mean. For the highest quarter of Total the final model predicts 67.3 g on average, the true mean is 83.3 g.
 
 ## Kaggle Submission
 To be added.
@@ -208,3 +218,4 @@ To be added.
 - 25.12.2026: E9: DINOv2 large and CLIP compared with DINOv2 base. Base stays the best
 - 27.12.2026: E10: predict Height and NDVI from the photo first, our third own idea. Main score 0.643, below the keep rule. With the true values the main score falls to 0.043
 - 27.12.2026: E11: blends of 8 models with equal weights and with weights per target. Both are worse on the main score, 0.627 and 0.613. The E3 reference is the final model
+- 28.12.2026: Final model compared with B3 using plots and a bootstrap. The gain of 0.266 on the main score holds in all 1000 resamples
