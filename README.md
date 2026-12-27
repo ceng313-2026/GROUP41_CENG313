@@ -165,6 +165,10 @@ Global weighted R². The State columns are the score when that State is held out
 | E9 | DINOv2 large, 8 tiles at 448, alpha=1000 | 0.726 | 0.600 | 0.480 | 0.462 | 0.657 | 0.759 |
 | E9 | CLIP ViT-B/16, 8 tiles at 224, alpha=300 | 0.658 | 0.574 | 0.404 | 0.560 | 0.664 | 0.428 |
 | E10 | 8 tiles at 448 + predicted Height and NDVI, weight=10 | 0.731 | 0.643 | 0.548 | 0.488 | 0.720 | 0.707 |
+| E11 | blend of 8 models, equal weights | 0.733 | 0.627 | 0.484 | 0.536 | 0.726 | 0.688 |
+| E11 | blend of 8 models, weights per target | 0.730 | 0.613 | 0.488 | 0.472 | 0.709 | 0.699 |
+
+**Final model:** E3, DINOv2 base with 8 tiles at 448 and Ridge, alpha=1000. None of the changes after it passed the keep rule.
 
 ## Final Comparison with Assignment 1
 To be added.
@@ -203,3 +207,4 @@ To be added.
 - 25.12.2026: E8: test-time flips. Main score 0.645, below the keep rule. Features are now cached in Google Drive
 - 25.12.2026: E9: DINOv2 large and CLIP compared with DINOv2 base. Base stays the best
 - 27.12.2026: E10: predict Height and NDVI from the photo first, our third own idea. Main score 0.643, below the keep rule. With the true values the main score falls to 0.043
+- 27.12.2026: E11: blends of 8 models with equal weights and with weights per target. Both are worse on the main score, 0.627 and 0.613. The E3 reference is the final model
