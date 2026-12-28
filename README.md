@@ -221,3 +221,4 @@ To be added.
 - 27.12.2026: E11: blends of 8 models with equal weights and with weights per target. Both are worse on the main score, 0.627 and 0.613. The E3 reference is the final model
 - 28.12.2026: Final model compared with B3 using plots and a bootstrap. The gain of 0.266 on the main score holds in all 1000 resamples
 - 28.12.2026: Learning curve with 50, 100, 200 and all training images. The final model with 50 images beats B3 with all of them
+- 28.12.2026: Biomass heatmaps: the final model scores each of the 8 tiles on its own. Tiles of the densest NSW image stay between 73 and 85 g against 186 g true
