@@ -186,7 +186,7 @@ def tile_crops(im, grid, prep):
 
 
 def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch_size=16, tile=448,
-                            grid=(1, 2), green_pool=False, flips=False, device=None):
+                            grid=(1, 2), green_pool=False, flips=False, keep_tiles=False, device=None):
     """Frozen DINOv2 features for each image.
 
     The image is cut into a grid of tiles, rows x cols. The default (1, 2) gives the same
@@ -200,6 +200,9 @@ def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch
     from our Assignment 1 EDA). Patches with plants count more than soil and shadow.
 
     flips=True also runs each tile flipped left-right and up-down and averages the three.
+
+    keep_tiles=True returns the feature of every tile, shape images x tiles x features,
+    instead of their mean. We use it for the heatmaps.
 
     name can also be a local folder, which is how we load the model on Kaggle.
     """
@@ -235,7 +238,10 @@ def extract_dinov2_features(df, root="data", name="facebook/dinov2-small", batch
                     parts.append((tokens[:, 1:] * w.unsqueeze(-1)).sum(1))
                 outs.append(torch.cat(parts, dim=1))
             out = torch.stack(outs).mean(0).cpu().numpy()
-            feats.append(out.reshape(-1, n_tiles, out.shape[-1]).mean(1))
+            out = out.reshape(-1, n_tiles, out.shape[-1])
+            feats.append(out if keep_tiles else out.mean(1))
+    if keep_tiles:
+        return np.concatenate(feats)
     return pd.DataFrame(np.vstack(feats), index=df.index)
 
 
