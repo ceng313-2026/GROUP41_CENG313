@@ -196,7 +196,21 @@ Notebook `kaggle_submission_a2.ipynb`, section 19 of the main notebook. It train
 **CV vs LB:** Private rises from 0.355 to 0.528. It is 0.111 below our main score, while in Assignment 1 the gap was 0.018. Private is also below the 95% bootstrap interval of the final model, 0.573 to 0.689. The hidden test set most likely holds places that are harder than our four States. Leave-one-State-out is still much closer to Private than GroupKFold, which is 0.201 above it.
 
 ## How to Run Assignment 2
-To be added.
+**Main notebook in Colab:**
+1. Accept the competition rules on Kaggle and create a token under Settings → API
+2. Open `assignment2_solution.ipynb` in Google Colab
+3. Add the token to Colab Secrets as `KAGGLE_API_TOKEN` and turn on notebook access for it
+4. Runtime → Change runtime type → T4 GPU
+5. Runtime → Run all. Allow Google Drive access when Colab asks, and tick every permission box
+
+The first code cell clones this repo, so `src/` is loaded from GitHub. The data is about 1 GB and downloads automatically. Extracted features are saved to `MyDrive/ceng313_group41_features` in your Google Drive. The first run extracts all of them on the GPU and takes the longest. Later runs load them from Drive and finish much faster.
+
+**Kaggle submission:**
+1. Make a Kaggle notebook with the internet on and save the DINOv2 base weights to its output: `AutoModel.from_pretrained("facebook/dinov2-base").save_pretrained("/kaggle/working/dinov2-base")`. Run it with Save Version
+2. Open a new notebook from the competition page and import `kaggle_submission_a2.ipynb`
+3. Add Input → Your Work → Notebooks, and add the notebook from step 1
+4. Set the accelerator to GPU T4 and keep the internet off
+5. Save Version, then submit `submission.csv` from the competition page
 
 ---
 
@@ -232,3 +246,4 @@ To be added.
 - 28.12.2026: Biomass heatmaps: the final model scores each of the 8 tiles on its own. Tiles of the densest NSW image stay between 73 and 85 g against 186 g true
 - 29.12.2026: Error gallery: errors by State and species and the 8 worst images. All 8 are predicted too little, and the worst 10% of images give 62% of the squared error on Total
 - 29.12.2026: Kaggle late submission of the final model. Public 0.65557 and Private 0.52836, against 0.43504 and 0.35464 for B3
+- 30.12.2026: Conclusion and references in section 20, and how to run Assignment 2
