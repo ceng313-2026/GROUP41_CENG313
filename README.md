@@ -31,6 +31,7 @@ The data is not stored in this repo. Because of the Kaggle rules and the file si
 - `assignment1_eda_baseline.ipynb`: Assignment 1. Problem definition, data overview (section 1), EDA (sections 2-9), preprocessing (section 9.1), baseline models, experiments and error analysis (sections 10-14), Kaggle submission and CV vs LB comparison (section 15), conclusion (section 16)
 - `assignment2_solution.ipynb`: Assignment 2. Our improved solution and its comparison with the Assignment 1 baselines
 - `kaggle_submission.ipynb`: the Kaggle submission notebook for B3. Internet is off on Kaggle, so the repo cannot be cloned there. That is why it holds an exact copy of the feature functions in `src/models.py`
+- `kaggle_submission_a2.ipynb`: the Kaggle submission notebook for the final model of Assignment 2. It also runs with the internet off and holds a copy of the DINOv2 feature code
 - `folds.csv`: 5-fold GroupKFold assignments, columns `image_path` and `fold`
 - `src/data.py`: data loading, GroupKFold by State and date, random KFold, folds by State and by month
 - `src/models.py`: B0, B2 and B3 models, cross-validation, ResNet50 and DINOv2 feature extraction and the model heads used in Assignment 2
@@ -185,7 +186,14 @@ Section 15 of the notebook. Global weighted R², the State columns are leave-one
 - Learning curve, section 16. With 50 training images per fold the final model already gets 0.553, more than B3 with all images. Both curves still rise a little at the end.
 
 ## Kaggle Submission
-To be added.
+Notebook `kaggle_submission_a2.ipynb`, section 19 of the main notebook. It trains the final model on all training images. The DINOv2 base weights come from the output of a separate Kaggle notebook, because the internet is off. The competition is closed, so this is a late submission. The screenshot is `submissions/late_submission_a2.png`.
+
+| # | Date | Notebook | Model | GroupKFold | Leave-one-State-out | Public LB | Private LB |
+|---|------|----------|-------|-----------|---------------------|-----------|------------|
+| 1 | 11.11.2026 | `kaggle_submission.ipynb`, Kaggle version 2 | B3: ResNet50 + Ridge | 0.531 | 0.373 | 0.43504 | 0.35464 |
+| 2 | 29.12.2026 | `kaggle_submission_a2.ipynb`, Kaggle version 1 | Final model: DINOv2 base, 8 tiles + Ridge | 0.729 | 0.639 | 0.65557 | 0.52836 |
+
+**CV vs LB:** Private rises from 0.355 to 0.528. It is 0.111 below our main score, while in Assignment 1 the gap was 0.018. Private is also below the 95% bootstrap interval of the final model, 0.573 to 0.689. The hidden test set most likely holds places that are harder than our four States. Leave-one-State-out is still much closer to Private than GroupKFold, which is 0.201 above it.
 
 ## How to Run Assignment 2
 To be added.
@@ -223,3 +231,4 @@ To be added.
 - 28.12.2026: Learning curve with 50, 100, 200 and all training images. The final model with 50 images beats B3 with all of them
 - 28.12.2026: Biomass heatmaps: the final model scores each of the 8 tiles on its own. Tiles of the densest NSW image stay between 73 and 85 g against 186 g true
 - 29.12.2026: Error gallery: errors by State and species and the 8 worst images. All 8 are predicted too little, and the worst 10% of images give 62% of the squared error on Total
+- 29.12.2026: Kaggle late submission of the final model. Public 0.65557 and Private 0.52836, against 0.43504 and 0.35464 for B3
