@@ -12,7 +12,7 @@ Goal: predict 5 biomass values in grams from pasture photos.
 ## Team
 | Name | Student ID | GitHub |
 |------|-----------|--------|
-| Bilgehan Akbaş | 23118080055 | Bilgehankbs |
+| Bilgehan Akbaş | 23118080055 | BilgehanAkbas |
 | Ömer Nuri Zaimoğlu | 23118080015 | OmerNuriZ |
 
 ## Data
